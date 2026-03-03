@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WattCover V4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Cinzel:wght@400;700&family=Lora:ital,wght@0,400;0,700;1,400;1,700&family=Raleway:wght@300;400;700&family=Oswald:wght@400;700&family=Bebas+Neue&family=Dancing+Script:wght@400;700&family=Great+Vibes&family=Montserrat:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,700;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Abril+Fatface&family=Josefin+Sans:ital,wght@0,300;0,400;0,700;1,400&family=Pacifico&family=Spectral:ital,wght@0,400;0,700;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Italiana&family=Philosopher:ital,wght@0,400;1,400&family=Righteous&family=UnifrakturMaguntia&family=Cardo:ital,wght@0,400;0,700;1,400&family=Fjalla+One&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d0d0d; --panel:#161616; --panel2:#1e1e1e;
+  --border:#2a2a2a; --border-hi:#3a3a3a;
+  --accent:#ff6122; --accent-glow:rgba(255,97,34,0.12);
+  --text:#e8e8e8; --muted:#777; --dim:#444;
+  --danger:#ff4444; --card:#1c1c1c;
+}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:'Josefin Sans',sans-serif;font-size:12px;letter-spacing:.02em;display:flex;flex-direction:column}
+
+/* ── LOADING SCREEN ── */
+#loading-screen{
+  position:fixed;inset:0;background:var(--bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  z-index:9999;gap:18px;transition:opacity .4s;
+}
+#loading-screen.fade-out{opacity:0;pointer-events:none}
+.load-logo{font-family:'Cinzel',serif;font-size:28px;font-weight:700;color:var(--accent);letter-spacing:4px}
+.load-bar-track{width:260px;height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+.load-bar-fill{height:100%;width:0%;background:var(--accent);border-radius:2px;transition:width .3s}
+.load-status{font-size:11px;color:var(--muted);letter-spacing:.5px;min-height:16px;text-align:center}
+
+/* HEADER */
+header{display:flex;align-items:center;padding:0 22px;height:52px;background:var(--panel);border-bottom:1px solid var(--border);flex-shrink:0;gap:16px}
+.logo-name{font-family:'Cinzel',serif;font-size:19px;font-weight:700;color:var(--accent);letter-spacing:3px}
+.logo-tag{font-size:10px;color:var(--dim);letter-spacing:1.5px;margin-left:12px}
+.v-badge{font-size:9px;color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:1px 5px;margin-left:6px;letter-spacing:1px}
+.spacer{flex:1}
+.hbadge{font-size:10px;color:var(--dim);text-align:right;line-height:1.7}
+.hbadge strong{color:var(--accent)}
+/* font count badge in header */
+#font-count-badge{font-size:10px;color:var(--muted);border:1px solid var(--border-hi);border-radius:4px;padding:2px 8px;white-space:nowrap}
+#font-count-badge span{color:var(--accent);font-weight:700}
+
+/* LAYOUT */
+main{display:flex;flex:1;overflow:hidden}
+
+/* PANEL */
+#panel{width:312px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--border);overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column}
+#panel::-webkit-scrollbar{width:3px}
+#panel::-webkit-scrollbar-track{background:transparent}
+#panel::-webkit-scrollbar-thumb{background:var(--border-hi);border-radius:2px}
+
+.sec{border-bottom:1px solid var(--border);padding:14px 15px}
+.sec-title{font-family:'Cinzel',serif;font-size:9px;letter-spacing:3px;color:var(--dim);text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.sec-title::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* DROP ZONE */
+#drop-zone{border:1.5px dashed var(--border-hi);border-radius:8px;padding:18px 14px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;color:var(--muted);line-height:1.7}
+#drop-zone:hover,#drop-zone.drag-over{border-color:var(--accent);background:var(--accent-glow)}
+#drop-zone.has-img{border-style:solid;border-color:var(--border-hi)}
+.dz-icon{font-size:26px;display:block;margin-bottom:4px}
+.dz-main{font-size:11px;color:var(--muted)}
+.dz-sub{font-size:10px;color:var(--dim);margin-top:3px}
+#dz-preview{display:none;width:100%;height:72px;object-fit:cover;border-radius:5px;margin-bottom:7px}
+#drop-zone.has-img #dz-preview{display:block}
+#file-input{display:none}
+
+/* REUSABLES */
+.row{display:flex;align-items:center;gap:8px;margin-top:9px;flex-wrap:wrap}
+.lbl{font-size:10px;color:var(--muted);white-space:nowrap}
+input[type=color]{width:28px;height:22px;border:1px solid var(--border-hi);border-radius:4px;cursor:pointer;background:none;padding:1px;flex-shrink:0}
+.ghost{background:none;border:1px solid var(--border-hi);border-radius:4px;color:var(--muted);font-size:10px;font-family:'Josefin Sans',sans-serif;padding:3px 9px;cursor:pointer;letter-spacing:.5px;transition:border-color .15s,color .15s}
+.ghost:hover{border-color:var(--danger);color:var(--danger)}
+
+/* CHECKBOX */
+.cbox{position:relative;width:14px;height:14px;flex-shrink:0}
+.cbox input{opacity:0;position:absolute;width:0;height:0}
+.cbox-face{position:absolute;inset:0;border:1.5px solid var(--border-hi);border-radius:3px;background:var(--panel2);cursor:pointer;transition:border-color .15s,background .15s;display:flex;align-items:center;justify-content:center;font-size:8px;color:transparent}
+.cbox input:checked~.cbox-face{background:var(--accent);border-color:var(--accent);color:#fff}
+.chk-row{display:flex;align-items:center;gap:8px;margin-top:10px}
+.chk-label{display:flex;align-items:center;gap:7px;cursor:pointer;user-select:none}
+
+/* TOOLTIP */
+.tip{position:relative;display:inline-flex;align-items:center}
+.tip-icon{width:15px;height:15px;border-radius:50%;background:var(--panel2);border:1px solid var(--border-hi);color:var(--dim);font-size:9px;font-weight:700;cursor:default;display:flex;align-items:center;justify-content:center}
+.tip-pop{display:none;position:absolute;bottom:calc(100% + 7px);left:50%;transform:translateX(-50%);background:#252525;border:1px solid var(--border-hi);border-radius:7px;padding:9px 11px;font-size:11px;color:var(--text);line-height:1.55;width:215px;z-index:200;pointer-events:none}
+.tip:hover .tip-pop{display:block}
+
+/* IMAGE TRANSFORM */
+#img-xform{display:flex;flex-direction:column;gap:9px;margin-top:11px;padding-top:11px;border-top:1px solid var(--border)}
+.srow{display:flex;align-items:center;gap:7px}
+.slbl{font-size:10px;color:var(--muted);width:38px;flex-shrink:0}
+.srow input[type=range]{flex:1;accent-color:var(--accent);cursor:pointer}
+.sval{font-size:10px;color:var(--accent);min-width:38px;text-align:right;flex-shrink:0}
+.center-btn{width:100%;background:none;border:1px solid var(--border-hi);border-radius:5px;color:var(--muted);font-size:10px;font-family:'Josefin Sans',sans-serif;letter-spacing:.5px;padding:5px;cursor:pointer;transition:border-color .15s,color .15s}
+.center-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+/* TEXT LAYERS */
+.add-layer-btn{width:100%;background:none;border:1.5px dashed var(--border-hi);border-radius:7px;color:var(--accent);font-size:11px;font-family:'Cinzel',serif;letter-spacing:1.5px;padding:9px;cursor:pointer;transition:border-color .15s,background .15s}
+.add-layer-btn:hover{border-color:var(--accent);background:var(--accent-glow)}
+#layers-list{display:flex;flex-direction:column;gap:7px;margin-top:11px}
+.lcard{background:var(--card);border:1px solid var(--border);border-radius:8px;overflow:hidden;transition:border-color .15s}
+.lcard.sel{border-color:var(--accent)}
+.lcard-head{display:flex;align-items:center;padding:8px 9px;cursor:pointer;gap:5px;user-select:none}
+.lcard-name{flex:1;font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.ord-grp{display:flex;flex-direction:column}
+.ord-btn{background:none;border:none;color:var(--dim);cursor:pointer;font-size:9px;padding:0 3px;line-height:1.6;transition:color .15s}
+.ord-btn:hover{color:var(--accent)}
+.del-btn{background:none;border:none;color:#ff444444;cursor:pointer;font-size:14px;padding:0 3px;line-height:1;transition:color .15s}
+.del-btn:hover{color:var(--danger)}
+.chev-btn{background:none;border:none;color:var(--dim);cursor:pointer;font-size:10px;padding:0 2px;transition:transform .2s}
+.chev-btn.open{transform:rotate(180deg)}
+.lcard-body{padding:10px 12px;display:flex;flex-direction:column;gap:9px;border-top:1px solid var(--border)}
+.lcard-body.closed{display:none}
+.frow{display:flex;align-items:center;gap:7px}
+.flabel{font-size:10px;color:var(--muted);white-space:nowrap;width:46px;flex-shrink:0}
+.frow input[type=text],.frow select{flex:1;min-width:0;background:#111;border:1px solid var(--border-hi);border-radius:4px;color:var(--text);font-size:11px;font-family:'Josefin Sans',sans-serif;padding:5px 7px;outline:none}
+.frow input[type=text]:focus,.frow select:focus{border-color:var(--accent)}
+.frow input[type=range]{flex:1;min-width:0;accent-color:var(--accent);cursor:pointer}
+.val{font-size:10px;color:var(--accent);min-width:34px;text-align:right;flex-shrink:0}
+.align-seg{display:flex;border:1px solid var(--border-hi);border-radius:4px;overflow:hidden}
+.align-seg button{background:none;border:none;color:var(--muted);padding:4px 10px;cursor:pointer;font-size:12px;transition:background .15s,color .15s}
+.align-seg button.on{background:var(--accent);color:#fff}
+.checks{display:flex;gap:13px;flex-wrap:wrap}
+.chk-item{display:flex;align-items:center;gap:5px;cursor:pointer;font-size:10px;color:var(--muted);user-select:none}
+.drag-hint{font-size:10px;color:var(--dim);line-height:1.5;padding-top:2px}
+
+/* font group separator in dropdown */
+.font-optgroup-custom{font-weight:700;color:var(--accent)}
+
+/* EXPORT */
+.export-btn{width:100%;background:linear-gradient(135deg,#ff6122,#d94e18);border:none;border-radius:8px;color:#fff;font-size:13px;font-family:'Cinzel',serif;font-weight:700;letter-spacing:1.5px;padding:13px;cursor:pointer;box-shadow:0 4px 22px rgba(255,97,34,.28);transition:opacity .2s,transform .1s}
+.export-btn:hover{opacity:.88}
+.export-btn:active{transform:scale(.99)}
+.export-note{font-size:10px;color:var(--dim);text-align:center;margin-top:9px;line-height:1.65}
+.reset-btn{width:100%;background:none;border:1px solid var(--border);border-radius:6px;color:var(--dim);font-size:10px;font-family:'Josefin Sans',sans-serif;letter-spacing:1px;padding:7px;cursor:pointer;margin-top:9px;transition:border-color .15s,color .15s}
+.reset-btn:hover{border-color:var(--danger);color:var(--danger)}
+
+/* CANVAS AREA */
+#canvas-area{flex:1;display:flex;align-items:center;justify-content:center;padding:14px;background:#090909;overflow:hidden}
+#cv{display:block;cursor:default;box-shadow:0 16px 80px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.05)}
+</style>
+</head>
+<body>
+
+<!-- Loading screen -->
+<div id="loading-screen">
+  <div class="load-logo">📖 WattCover</div>
+  <div class="load-bar-track"><div class="load-bar-fill" id="load-bar"></div></div>
+  <div class="load-status" id="load-status">Loading fonts…</div>
+</div>
+
+<header>
+  <span class="logo-name">📖 WattCover</span>
+  <span class="v-badge">V4</span>
+  <span class="logo-tag">Perfect Wattpad covers, every time</span>
+  <div class="spacer"></div>
+  <div id="font-count-badge">Fonts: <span id="font-count">…</span></div>
+  <div class="hbadge">Canvas locked <strong>2:3</strong> &nbsp;·&nbsp; Export <strong>1024×1600 px</strong> lossless PNG</div>
+</header>
+
+<main>
+  <div id="panel">
+
+    <div class="sec">
+      <div class="sec-title">Background</div>
+      <div id="drop-zone">
+        <img id="dz-preview" alt="">
+        <span class="dz-icon">🖼️</span>
+        <div class="dz-main">Drag &amp; drop your image</div>
+        <div class="dz-sub">Click to browse · JPG PNG WEBP</div>
+      </div>
+      <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp">
+
+      <div class="row">
+        <span class="lbl">BG color</span>
+        <input type="color" id="bg-col" value="#1a0a0a">
+        <span class="lbl" style="color:var(--dim)">fallback / no image</span>
+      </div>
+
+      <div class="chk-row" style="margin-top:12px">
+        <label class="chk-label">
+          <span class="cbox"><input type="checkbox" id="rf-chk" checked onchange="onRFChecked()"><span class="cbox-face">✓</span></span>
+          <span style="font-size:11px;color:var(--text);cursor:pointer">ResizedFit</span>
+        </label>
+        <div class="tip">
+          <div class="tip-icon">?</div>
+          <div class="tip-pop">Scales the image to fill the cover proportionally (no stretching), centered. Use as a starting point — dragging, scrolling, or using the sliders will uncheck it automatically. Re-check to snap back to fit.</div>
+        </div>
+      </div>
+
+      <div id="img-xform">
+        <div class="srow">
+          <span class="slbl">Scale</span>
+          <input type="range" id="s-scale" min="10" max="400" value="100" step="1" oninput="onSlider()">
+          <span class="sval" id="v-scale">100%</span>
+        </div>
+        <div class="srow">
+          <span class="slbl">X Offset</span>
+          <input type="range" id="s-x" min="-2000" max="2000" value="0" step="1" oninput="onSlider()">
+          <span class="sval" id="v-x">0</span>
+        </div>
+        <div class="srow">
+          <span class="slbl">Y Offset</span>
+          <input type="range" id="s-y" min="-2000" max="2000" value="0" step="1" oninput="onSlider()">
+          <span class="sval" id="v-y">0</span>
+        </div>
+        <button class="center-btn" onclick="centerImg()">⊕ Re-center Image</button>
+        <div style="font-size:10px;color:var(--dim);line-height:1.5;margin-top:2px">💡 Drag image on canvas · Scroll to zoom</div>
+      </div>
+
+      <div class="chk-row" style="margin-top:12px">
+        <label class="chk-label">
+          <span class="cbox"><input type="checkbox" id="sz-chk" checked onchange="redraw()"><span class="cbox-face">✓</span></span>
+          <span class="lbl">Show safe zone guide</span>
+        </label>
+        <div class="tip">
+          <div class="tip-icon">?</div>
+          <div class="tip-pop">Wattpad crops covers outside the 2:3 ratio. Keep important content — text, faces, key art — inside the yellow border. Disappears on export.</div>
+        </div>
+      </div>
+
+      <div class="row"><button class="ghost" onclick="clearImg()">✕ Clear Image</button></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">Text Layers</div>
+      <button class="add-layer-btn" onclick="addLayer()">+ Add Text Layer</button>
+      <div id="layers-list"></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-title">Export</div>
+      <button class="export-btn" onclick="doExport()">⬇ Export for Wattpad</button>
+      <div class="export-note">1024 × 1600 px · Lossless PNG · Upload directly to Wattpad</div>
+      <button class="reset-btn" onclick="resetAll()">↺ Reset everything</button>
+    </div>
+
+  </div>
+
+  <div id="canvas-area">
+    <canvas id="cv"></canvas>
+  </div>
+</main>
+
+<script>
+// ════════════════════════════════════════════════════════════════
+//  CONSTANTS
+// ════════════════════════════════════════════════════════════════
+const CW = 1024, CH = 1600;
+const BLEED = 200;
+const VW = CW + BLEED * 2;
+const VH = CH + BLEED * 2;
+const COVER_X = BLEED, COVER_Y = BLEED;
+const SAFE = 60;
+
+// Built-in Google Fonts (always available)
+const GOOGLE_FONTS = [
+  'Playfair Display','Cinzel','Lora','Raleway','Oswald','Bebas Neue',
+  'Dancing Script','Great Vibes','Montserrat','EB Garamond',
+  'Cormorant Garamond','Merriweather','Abril Fatface','Josefin Sans',
+  'Pacifico','Spectral','Libre Baskerville','Italiana','Philosopher',
+  'Righteous','UnifrakturMaguntia','Cardo','Fjalla One'
+];
+
+// Will be populated from fonts/manifest.json at load time
+let customFontNames = [];   // unique names of successfully loaded custom fonts
+let ALL_FONTS = [];         // combined list, custom fonts first for visibility
+
+// ════════════════════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════════════════════
+let bgImg = null;
+let imgX = 0, imgY = 0, imgW = CW, imgH = CH;
+let layers = [], selId = null, seq = 0;
+let dispScale = 1;
+let dragMode = 'none';
+let dOX = 0, dOY = 0;
+
+// ════════════════════════════════════════════════════════════════
+//  LOADING SCREEN HELPERS
+// ════════════════════════════════════════════════════════════════
+function setLoadProgress(pct, msg) {
+  document.getElementById('load-bar').style.width = pct + '%';
+  document.getElementById('load-status').textContent = msg;
+}
+
+function dismissLoadScreen() {
+  const el = document.getElementById('loading-screen');
+  el.classList.add('fade-out');
+  setTimeout(() => el.remove(), 450);
+}
+
+// ════════════════════════════════════════════════════════════════
+//  FONT LOADING
+// ════════════════════════════════════════════════════════════════
+
+/**
+ * Loads fonts/manifest.json, registers each font via FontFace API,
+ * then pre-warms all fonts (Google + custom) so canvas renders correctly.
+ *
+ * manifest.json format — array of objects:
+ * [
+ *   { "name": "My Font",  "file": "MyFont-Regular.ttf", "weight": "400", "style": "normal" },
+ *   { "name": "My Font",  "file": "MyFont-Bold.ttf",    "weight": "700", "style": "normal" },
+ *   { "name": "My Font",  "file": "MyFont-Italic.ttf",  "weight": "400", "style": "italic" }
+ * ]
+ *
+ * Supported font file formats: .ttf  .otf  .woff  .woff2
+ * All font files must live in the fonts/ folder next to index.html.
+ */
+async function loadCustomFonts() {
+  setLoadProgress(5, 'Reading font manifest…');
+
+  let manifest = [];
+  try {
+    const res = await fetch('fonts/manifest.json');
+    if (!res.ok) throw new Error('manifest not found');
+    manifest = await res.json();
+  } catch (e) {
+    // No manifest or fetch failed — that's fine, just use Google Fonts
+    setLoadProgress(30, 'No custom fonts found — using built-ins');
+    return [];
+  }
+
+  if (!Array.isArray(manifest) || manifest.length === 0) {
+    setLoadProgress(30, 'Empty manifest — using built-in fonts');
+    return [];
+  }
+
+  const loadedNames = new Set();
+  const total = manifest.length;
+
+  for (let i = 0; i < manifest.length; i++) {
+    const entry = manifest[i];
+    const pct = 5 + Math.round(((i + 1) / total) * 45);
+    setLoadProgress(pct, `Loading "${entry.name}" (${i + 1}/${total})…`);
+
+    try {
+      const ff = new FontFace(
+        entry.name,
+        `url('fonts/${entry.file}')`,
+        {
+          weight: entry.weight || '400',
+          style:  entry.style  || 'normal'
+        }
+      );
+      const loaded = await ff.load();
+      document.fonts.add(loaded);
+      loadedNames.add(entry.name);
+    } catch (err) {
+      console.warn(`WattCover: failed to load font "${entry.name}" (${entry.file}):`, err);
+      // Skip failed font gracefully — rest of app still works
+    }
+  }
+
+  return [...loadedNames];
+}
+
+/**
+ * Pre-warm all fonts so they render correctly on canvas.
+ * We ask the browser to load each font at a common size.
+ */
+async function prewarmFonts(fontList) {
+  setLoadProgress(55, 'Pre-warming fonts for canvas…');
+  await Promise.allSettled(
+    fontList.map(f => document.fonts.load(`bold 40px '${f}'`))
+  );
+}
+
+/**
+ * Master startup sequence — called once on page load.
+ */
+async function startup() {
+  // 1. Load custom fonts from manifest
+  customFontNames = await loadCustomFonts();
+
+  // 2. Build the combined font list — custom fonts at top, then Google fonts
+  ALL_FONTS = [...customFontNames, ...GOOGLE_FONTS];
+
+  // 3. Pre-warm everything
+  await prewarmFonts(ALL_FONTS);
+
+  // 4. Update the font count badge
+  setLoadProgress(95, 'Setting up canvas…');
+  document.getElementById('font-count').textContent =
+    ALL_FONTS.length +
+    (customFontNames.length > 0 ? ` (${customFontNames.length} custom)` : '');
+
+  // 5. Init the app
+  fitCanvas();
+  addLayer();
+  layers[0].text = 'Your Story Title';
+  layers[0].size = 65;
+  layers[0].y    = Math.round(CH * 0.13);
+  renderLayers();
+  redraw();
+
+  setLoadProgress(100, 'Ready!');
+  setTimeout(dismissLoadScreen, 300);
+}
+
+// ════════════════════════════════════════════════════════════════
+//  CANVAS SETUP
+// ════════════════════════════════════════════════════════════════
+const cv  = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+cv.width = VW; cv.height = VH;
+
+function fitCanvas() {
+  const area = document.getElementById('canvas-area');
+  const aW = area.clientWidth  - 28;
+  const aH = area.clientHeight - 28;
+  dispScale = Math.min(aW / VW, aH / VH);
+  cv.style.width  = Math.round(VW * dispScale) + 'px';
+  cv.style.height = Math.round(VH * dispScale) + 'px';
+}
+window.addEventListener('resize', () => { fitCanvas(); redraw(); });
+
+// ════════════════════════════════════════════════════════════════
+//  DRAWING
+// ════════════════════════════════════════════════════════════════
+function redraw() {
+  ctx.clearRect(0, 0, VW, VH);
+
+  // 1. Bleed background — dark checker
+  ctx.fillStyle = '#0f0f0f';
+  ctx.fillRect(0, 0, VW, VH);
+  const ck = 24;
+  ctx.fillStyle = 'rgba(255,255,255,0.02)';
+  for (let r = 0; r * ck < VH; r++)
+    for (let c = 0; c * ck < VW; c++)
+      if ((r + c) % 2 === 0) ctx.fillRect(c * ck, r * ck, ck, ck);
+
+  // 2. Cover fill
+  ctx.fillStyle = document.getElementById('bg-col').value;
+  ctx.fillRect(COVER_X, COVER_Y, CW, CH);
+
+  // 3. Background image — unrestricted, can spill into bleed
+  if (bgImg) {
+    ctx.drawImage(bgImg, COVER_X + imgX, COVER_Y + imgY, imgW, imgH);
+  } else {
+    ctx.fillStyle = 'rgba(255,255,255,0.045)';
+    ctx.font = "bold 24px 'Josefin Sans',sans-serif";
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Upload an image to begin', COVER_X + CW / 2, COVER_Y + CH / 2);
+  }
+
+  // 4. Text layers — clipped to cover
+  ctx.save();
+  ctx.beginPath(); ctx.rect(COVER_X, COVER_Y, CW, CH); ctx.clip();
+  for (const L of layers) drawLayer(ctx, L);
+  ctx.restore();
+
+  // 5. Dim outside-cover areas
+  ctx.fillStyle = 'rgba(0,0,0,0.62)';
+  ctx.fillRect(0,           0,          VW,     COVER_Y);
+  ctx.fillRect(0,           COVER_Y+CH, VW,     BLEED);
+  ctx.fillRect(0,           COVER_Y,    COVER_X, CH);
+  ctx.fillRect(COVER_X+CW, COVER_Y,    BLEED,  CH);
+
+  // 6. Cover border
+  ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+  ctx.lineWidth = 2; ctx.setLineDash([]);
+  ctx.strokeRect(COVER_X, COVER_Y, CW, CH);
+
+  // 7. Selected text highlight
+  if (selId !== null) {
+    const L = layers.find(l => l.id === selId);
+    if (L) {
+      const bb = textBBox(L);
+      if (bb) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,97,34,0.85)';
+        ctx.lineWidth = 2; ctx.setLineDash([9, 5]);
+        ctx.strokeRect(bb.x-12, bb.y-12, bb.w+24, bb.h+24);
+        ctx.restore();
+      }
+    }
+  }
+
+  // 8. Safe zone guide
+  if (document.getElementById('sz-chk').checked) {
+    ctx.save();
+    ctx.strokeStyle = '#FFD700'; ctx.lineWidth = 3;
+    ctx.setLineDash([20, 11]);
+    ctx.shadowColor = 'rgba(255,215,0,0.3)'; ctx.shadowBlur = 14;
+    ctx.strokeRect(COVER_X+SAFE, COVER_Y+SAFE, CW-SAFE*2, CH-SAFE*2);
+    ctx.shadowBlur = 0; ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(255,215,0,0.75)';
+    ctx.font = "bold 19px 'Josefin Sans',sans-serif";
+    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    ctx.fillText('⚠  Wattpad may crop outside this line', COVER_X+CW/2, COVER_Y+SAFE-8);
+    ctx.restore();
+  }
+}
+
+function fstr(L) {
+  return `${L.italic?'italic ':''}${L.bold?'bold ':''}${L.size*2}px '${L.font}',serif`;
+}
+
+function drawLayer(context, L) {
+  if (!L.text.trim()) return;
+  context.save();
+  context.globalAlpha = L.opacity / 100;
+  context.font = fstr(L);
+  context.textAlign = L.align;
+  context.textBaseline = 'alphabetic';
+  const ox = Math.max(4, L.size * 0.10);
+  const cx = COVER_X + L.x, cy = COVER_Y + L.y;
+  if (L.shadow) {
+    context.save(); context.fillStyle = '#000';
+    context.fillText(L.text, cx+ox, cy+ox); context.restore();
+  }
+  context.fillStyle = L.color;
+  context.fillText(L.text, cx, cy);
+  context.restore();
+}
+
+function textBBox(L) {
+  if (!L.text.trim()) return null;
+  ctx.save(); ctx.font = fstr(L); ctx.textAlign = L.align;
+  const m = ctx.measureText(L.text); ctx.restore();
+  const w = m.width, h = L.size*2*1.25;
+  const cx = COVER_X + L.x;
+  const x = L.align==='center' ? cx-w/2 : L.align==='right' ? cx-w : cx;
+  return { x, y: COVER_Y+L.y-L.size*2, w, h };
+}
+
+// ════════════════════════════════════════════════════════════════
+//  IMAGE UPLOAD
+// ════════════════════════════════════════════════════════════════
+const dz  = document.getElementById('drop-zone');
+const fi  = document.getElementById('file-input');
+const dzp = document.getElementById('dz-preview');
+
+dz.addEventListener('click', () => fi.click());
+dz.addEventListener('dragover',  e => { e.preventDefault(); dz.classList.add('drag-over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag-over'); if(e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); });
+fi.addEventListener('change', () => { if(fi.files[0]) loadFile(fi.files[0]); });
+
+function loadFile(file) {
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    bgImg = img;
+    dzp.src = url; dz.classList.add('has-img');
+    dz.querySelector('.dz-icon').textContent = '';
+    dz.querySelector('.dz-main').textContent = file.name;
+    dz.querySelector('.dz-sub').textContent  = img.width+'×'+img.height+'px';
+    document.getElementById('rf-chk').checked = true;
+    applyRF(); redraw();
+  };
+  img.src = url;
+}
+
+function clearImg() {
+  bgImg = null; fi.value = ''; dzp.src = ''; dz.classList.remove('has-img');
+  dz.querySelector('.dz-icon').textContent = '🖼️';
+  dz.querySelector('.dz-main').textContent = 'Drag & drop your image';
+  dz.querySelector('.dz-sub').textContent  = 'Click to browse · JPG PNG WEBP';
+  redraw();
+}
+
+document.getElementById('bg-col').addEventListener('input', redraw);
+document.getElementById('sz-chk').addEventListener('change', redraw);
+
+// ════════════════════════════════════════════════════════════════
+//  RESIZEDFIT
+// ════════════════════════════════════════════════════════════════
+function applyRF() {
+  if (!bgImg) return;
+  const r = Math.max(CW/bgImg.width, CH/bgImg.height);
+  imgW = bgImg.width*r; imgH = bgImg.height*r;
+  imgX = (CW-imgW)/2;  imgY = (CH-imgH)/2;
+  syncSliders();
+}
+function onRFChecked() {
+  if (document.getElementById('rf-chk').checked && bgImg) { applyRF(); redraw(); }
+}
+function uncheckRF() { document.getElementById('rf-chk').checked = false; }
+
+// ════════════════════════════════════════════════════════════════
+//  SLIDERS
+// ════════════════════════════════════════════════════════════════
+function onSlider() {
+  if (!bgImg) return;
+  uncheckRF();
+  const sp   = +document.getElementById('s-scale').value / 100;
+  const xOff = +document.getElementById('s-x').value;
+  const yOff = +document.getElementById('s-y').value;
+  const base = Math.max(CW/bgImg.width, CH/bgImg.height);
+  imgW = bgImg.width*base*sp; imgH = bgImg.height*base*sp;
+  imgX = (CW-imgW)/2 + xOff; imgY = (CH-imgH)/2 + yOff;
+  document.getElementById('v-scale').textContent = Math.round(sp*100)+'%';
+  document.getElementById('v-x').textContent = xOff;
+  document.getElementById('v-y').textContent = yOff;
+  redraw();
+}
+
+function syncSliders() {
+  if (!bgImg) return;
+  const base = Math.max(CW/bgImg.width, CH/bgImg.height);
+  const sp   = Math.round(imgW / (bgImg.width*base) * 100);
+  const xOff = Math.round(imgX - (CW-imgW)/2);
+  const yOff = Math.round(imgY - (CH-imgH)/2);
+  document.getElementById('s-scale').value = sp;
+  document.getElementById('s-x').value     = xOff;
+  document.getElementById('s-y').value     = yOff;
+  document.getElementById('v-scale').textContent = sp+'%';
+  document.getElementById('v-x').textContent     = xOff;
+  document.getElementById('v-y').textContent     = yOff;
+}
+
+function centerImg() {
+  if (!bgImg) return;
+  uncheckRF();
+  imgX = (CW-imgW)/2; imgY = (CH-imgH)/2;
+  syncSliders(); redraw();
+}
+
+// ════════════════════════════════════════════════════════════════
+//  LAYER MANAGEMENT
+// ════════════════════════════════════════════════════════════════
+function addLayer() {
+  const id = ++seq;
+  // Default font = first available (custom if any, otherwise Cinzel)
+  const defaultFont = ALL_FONTS[0] || 'Cinzel';
+  layers.push({
+    id, text:'Your Title', font: defaultFont, size:60,
+    color:'#ffffff', bold:true, italic:false,
+    opacity:100, shadow:true,
+    x:CW/2, y:Math.round(CH*0.13), align:'center', open:true
+  });
+  selId = id; renderLayers(); redraw();
+}
+
+function removeLayer(id) { layers=layers.filter(l=>l.id!==id); if(selId===id)selId=null; renderLayers(); redraw(); }
+function moveLayer(id,dir) { const i=layers.findIndex(l=>l.id===id),ni=i+dir; if(ni<0||ni>=layers.length)return; [layers[i],layers[ni]]=[layers[ni],layers[i]]; renderLayers(); redraw(); }
+function selectLayer(id) { selId=id; document.querySelectorAll('.lcard').forEach(c=>c.classList.toggle('sel',+c.dataset.id===id)); redraw(); }
+function setProp(id,key,val) {
+  const L=layers.find(l=>l.id===id); if(!L)return; L[key]=val;
+  if(key==='text'){const c=document.querySelector('.lcard[data-id="'+id+'"]'); if(c)c.querySelector('.lcard-name').textContent=val||'Text Layer';}
+  redraw();
+}
+function toggleOpen(id,btn) {
+  const L=layers.find(l=>l.id===id); if(!L)return;
+  L.open=!L.open; btn.classList.toggle('open',L.open);
+  btn.closest('.lcard').querySelector('.lcard-body').classList.toggle('closed',!L.open);
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function buildFontOptions(selectedFont) {
+  let html = '';
+  // Custom fonts group (only if any loaded)
+  if (customFontNames.length > 0) {
+    html += `<optgroup label="✦ Custom Fonts">`;
+    customFontNames.forEach(f => {
+      html += `<option value="${f}" ${f===selectedFont?'selected':''} style="font-family:'${f}'">${f}</option>`;
+    });
+    html += `</optgroup>`;
+  }
+  // Google fonts group
+  html += `<optgroup label="Google Fonts">`;
+  GOOGLE_FONTS.forEach(f => {
+    html += `<option value="${f}" ${f===selectedFont?'selected':''} style="font-family:'${f}'">${f}</option>`;
+  });
+  html += `</optgroup>`;
+  return html;
+}
+
+function renderLayers() {
+  const el=document.getElementById('layers-list'); el.innerHTML='';
+  layers.forEach(L=>{
+    const card=document.createElement('div');
+    card.className='lcard'+(L.id===selId?' sel':'');
+    card.dataset.id=L.id;
+    card.innerHTML=`
+      <div class="lcard-head" onclick="selectLayer(${L.id})">
+        <div class="ord-grp">
+          <button class="ord-btn" onclick="event.stopPropagation();moveLayer(${L.id},-1)">▲</button>
+          <button class="ord-btn" onclick="event.stopPropagation();moveLayer(${L.id},1)">▼</button>
+        </div>
+        <div class="lcard-name">${esc(L.text)||'Text Layer'}</div>
+        <button class="del-btn" onclick="event.stopPropagation();removeLayer(${L.id})">🗑</button>
+        <button class="chev-btn ${L.open?'open':''}" onclick="event.stopPropagation();toggleOpen(${L.id},this)">▼</button>
+      </div>
+      <div class="lcard-body ${L.open?'':'closed'}">
+        <div class="frow"><span class="flabel">Text</span><input type="text" value="${esc(L.text)}" oninput="setProp(${L.id},'text',this.value)"></div>
+        <div class="frow"><span class="flabel">Font</span><select onchange="setProp(${L.id},'font',this.value)">${buildFontOptions(L.font)}</select></div>
+        <div class="frow"><span class="flabel">Size</span><input type="range" min="8" max="130" value="${L.size}" oninput="setProp(${L.id},'size',+this.value);this.nextElementSibling.textContent=this.value+'pt'"><span class="val">${L.size}pt</span></div>
+        <div class="frow"><span class="flabel">Color</span><input type="color" value="${L.color}" oninput="setProp(${L.id},'color',this.value)"></div>
+        <div class="frow"><span class="flabel">Opacity</span><input type="range" min="0" max="100" value="${L.opacity}" oninput="setProp(${L.id},'opacity',+this.value);this.nextElementSibling.textContent=this.value+'%'"><span class="val">${L.opacity}%</span></div>
+        <div class="frow"><span class="flabel">Align</span>
+          <div class="align-seg">
+            <button class="${L.align==='left'?'on':''}" onclick="setProp(${L.id},'align','left');this.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">⬅</button>
+            <button class="${L.align==='center'?'on':''}" onclick="setProp(${L.id},'align','center');this.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">≡</button>
+            <button class="${L.align==='right'?'on':''}" onclick="setProp(${L.id},'align','right');this.parentNode.querySelectorAll('button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">➡</button>
+          </div>
+        </div>
+        <div class="checks">
+          <label class="chk-item"><span class="cbox"><input type="checkbox" ${L.bold?'checked':''} onchange="setProp(${L.id},'bold',this.checked)"><span class="cbox-face">✓</span></span>Bold</label>
+          <label class="chk-item"><span class="cbox"><input type="checkbox" ${L.italic?'checked':''} onchange="setProp(${L.id},'italic',this.checked)"><span class="cbox-face">✓</span></span>Italic</label>
+          <label class="chk-item"><span class="cbox"><input type="checkbox" ${L.shadow?'checked':''} onchange="setProp(${L.id},'shadow',this.checked)"><span class="cbox-face">✓</span></span>Shadow</label>
+        </div>
+        <div class="drag-hint">💡 Drag text on canvas to reposition</div>
+      </div>`;
+    el.appendChild(card);
+  });
+}
+
+// ════════════════════════════════════════════════════════════════
+//  CANVAS INTERACTION
+// ════════════════════════════════════════════════════════════════
+function toCV(cx,cy){ const r=cv.getBoundingClientRect(); return{x:(cx-r.left)/dispScale,y:(cy-r.top)/dispScale}; }
+function toCover(cx,cy){ return{x:cx-COVER_X,y:cy-COVER_Y}; }
+function inCover(cx,cy){ return cx>=COVER_X&&cx<=COVER_X+CW&&cy>=COVER_Y&&cy<=COVER_Y+CH; }
+
+function hitText(cx,cy) {
+  for(let i=layers.length-1;i>=0;i--){
+    const bb=textBBox(layers[i]); if(!bb)continue;
+    if(cx>=bb.x-16&&cx<=bb.x+bb.w+16&&cy>=bb.y-16&&cy<=bb.y+bb.h+16)return layers[i].id;
+  }
+  return null;
+}
+
+function hitImg(cx,cy) {
+  if(!bgImg)return false;
+  const ix=COVER_X+imgX, iy=COVER_Y+imgY;
+  return cx>=ix&&cx<=ix+imgW&&cy>=iy&&cy<=iy+imgH;
+}
+
+function onDown(cx,cy) {
+  if(inCover(cx,cy)){
+    const hit=hitText(cx,cy);
+    if(hit!==null){
+      selectLayer(hit);
+      const L=layers.find(l=>l.id===hit), cv2=toCover(cx,cy);
+      dOX=cv2.x-L.x; dOY=cv2.y-L.y;
+      dragMode='drag-text'; cv.style.cursor='grabbing'; return;
+    }
+  }
+  if(hitImg(cx,cy)){
+    dOX=cx-(COVER_X+imgX); dOY=cy-(COVER_Y+imgY);
+    dragMode='drag-img'; cv.style.cursor='grabbing'; return;
+  }
+  selId=null; document.querySelectorAll('.lcard').forEach(c=>c.classList.remove('sel'));
+  dragMode='none'; redraw();
+}
+
+function onMove(cx,cy) {
+  if(dragMode==='drag-text'&&selId!==null){
+    const L=layers.find(l=>l.id===selId), cv2=toCover(cx,cy);
+    if(L){L.x=cv2.x-dOX; L.y=cv2.y-dOY; redraw();} return;
+  }
+  if(dragMode==='drag-img'){
+    uncheckRF();
+    imgX=cx-COVER_X-dOX; imgY=cy-COVER_Y-dOY;
+    syncSliders(); redraw(); return;
+  }
+  if(inCover(cx,cy)&&hitText(cx,cy)!==null) cv.style.cursor='grab';
+  else if(hitImg(cx,cy)) cv.style.cursor='move';
+  else cv.style.cursor='default';
+}
+
+function onUp(){ dragMode='none'; cv.style.cursor='default'; }
+
+cv.addEventListener('mousedown',  e=>{ const{x,y}=toCV(e.clientX,e.clientY); onDown(x,y); });
+cv.addEventListener('mousemove',  e=>{ const{x,y}=toCV(e.clientX,e.clientY); onMove(x,y); });
+cv.addEventListener('mouseup',    onUp);
+cv.addEventListener('mouseleave', onUp);
+
+cv.addEventListener('touchstart',e=>{ e.preventDefault(); const t=e.touches[0],{x,y}=toCV(t.clientX,t.clientY); onDown(x,y); },{passive:false});
+cv.addEventListener('touchmove', e=>{ e.preventDefault(); const t=e.touches[0],{x,y}=toCV(t.clientX,t.clientY); onMove(x,y); },{passive:false});
+cv.addEventListener('touchend',  onUp);
+
+cv.addEventListener('wheel', e=>{
+  if(!bgImg) return;
+  const{x,y}=toCV(e.clientX,e.clientY);
+  if(!hitImg(x,y)&&!inCover(x,y)) return;
+  e.preventDefault(); uncheckRF();
+  const f = e.deltaY<0 ? 1.06 : 0.943;
+  const relX=(x-COVER_X)-imgX, relY=(y-COVER_Y)-imgY;
+  const nW=Math.max(CW*0.05,imgW*f), nH=Math.max(CH*0.05,imgH*f);
+  const af=nW/imgW;
+  imgX=(x-COVER_X)-relX*af; imgY=(y-COVER_Y)-relY*af;
+  imgW=nW; imgH=nH;
+  syncSliders(); redraw();
+},{passive:false});
+
+// ════════════════════════════════════════════════════════════════
+//  EXPORT
+// ════════════════════════════════════════════════════════════════
+function doExport(){
+  const off=document.createElement('canvas'); off.width=CW; off.height=CH;
+  const oc=off.getContext('2d');
+  oc.fillStyle=document.getElementById('bg-col').value; oc.fillRect(0,0,CW,CH);
+  if(bgImg){ oc.save(); oc.beginPath(); oc.rect(0,0,CW,CH); oc.clip(); oc.drawImage(bgImg,imgX,imgY,imgW,imgH); oc.restore(); }
+  for(const L of layers){
+    if(!L.text.trim())continue;
+    oc.save(); oc.globalAlpha=L.opacity/100; oc.font=fstr(L); oc.textAlign=L.align; oc.textBaseline='alphabetic';
+    const ox=Math.max(4,L.size*0.10);
+    if(L.shadow){oc.save();oc.fillStyle='#000';oc.fillText(L.text,L.x+ox,L.y+ox);oc.restore();}
+    oc.fillStyle=L.color; oc.fillText(L.text,L.x,L.y); oc.restore();
+  }
+  off.toBlob(blob=>{
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='wattcover-export.png';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  },'image/png');
+}
+
+// ════════════════════════════════════════════════════════════════
+//  RESET
+// ════════════════════════════════════════════════════════════════
+function resetAll(){
+  if(!confirm('Reset WattCover? All layers and the background image will be cleared.'))return;
+  bgImg=null; layers=[]; selId=null; seq=0; imgX=0; imgY=0; imgW=CW; imgH=CH;
+  document.getElementById('rf-chk').checked=true;
+  clearImg(); document.getElementById('layers-list').innerHTML=''; redraw();
+}
+
+// ════════════════════════════════════════════════════════════════
+//  KICK OFF
+// ════════════════════════════════════════════════════════════════
+startup();
+</script>
+</body>
+</html>

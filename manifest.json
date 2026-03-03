@@ -1,0 +1,20 @@
+[
+  {
+    "name": "My Custom Font",
+    "file": "MyCustomFont-Regular.ttf",
+    "weight": "400",
+    "style": "normal"
+  },
+  {
+    "name": "My Custom Font",
+    "file": "MyCustomFont-Bold.ttf",
+    "weight": "700",
+    "style": "normal"
+  },
+  {
+    "name": "My Custom Font",
+    "file": "MyCustomFont-Italic.ttf",
+    "weight": "400",
+    "style": "italic"
+  }
+]
